@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepShield AI - Image, Audio &amp; Video Detector</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .upload-box {
+      border: 2px dashed #475569;
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .upload-box.dragover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.06);
+    }
+    .upload-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .pick-btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pick-btn:hover {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .pick-btn input {
+      display: none;
+    }
+    .file-hint {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: #94a3b8;
+      word-break: break-word;
+    }
+    .preview-wrap {
+      margin-top: 16px;
+      display: none;
+      text-align: center;
+    }
+    .preview-wrap img, .preview-wrap video {
+      max-width: 100%;
+      max-height: 250px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      object-fit: contain;
+      background: #0f172a;
+    }
+    .preview-wrap audio {
+      width: 100%;
+      margin-top: 4px;
+    }
+    .btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      display: none;
+    }
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .mode-pill {
+      font-size: 12px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge.real {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+    .badge.fake {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+    .metric {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .bar-bg {
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill-real {
+      height: 100%;
+      background: #22c55e;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .bar-fill-fake {
+      height: 100%;
+      background: #ef4444;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .extra-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+    .extra-wrap img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #020617;
+    }
+    .stats-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .stats-line {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .error {
+      margin-top: 14px;
+      color: #f87171;
+      font-size: 13px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>DeepShield AI Detector</h1>
+    <p class="subtitle">Upload an image, audio clip, or video to detect Original (Real) vs AI-Generated (Fake).</p>
+
+    <div class="upload-box" id="dropZone">
+      <div class="upload-actions">
+        <label class="pick-btn">
+          <input type="file" id="imageInput" accept="image/*" />
+          Upload Image
+        </label>
+        <label class="pick-btn">
+          <input type="file" id="audioInput" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.webm" />
+          Upload Audio
+        </label>
+        <label class="pick-btn">
+          <input type="file" id="videoInput" accept="video/*,.mp4,.avi,.mov,.webm,.mkv" />
+          Upload Video
+        </label>
+      </div>
+      <p class="file-hint" id="fileLabel">Or drag &amp; drop an image, audio, or video file here</p>
+    </div>
+
+    <div class="preview-wrap" id="previewWrap">
+      <img id="previewImg" alt="Selected image preview" style="display:none;" />
+      <audio id="previewAudio" controls style="display:none;"></audio>
+      <video id="previewVideo" controls style="display:none;"></video>
+    </div>
+
+    <button class="btn" id="submitBtn" disabled>Select Image, Audio, or Video</button>
+
+    <p class="error" id="errorMsg"></p>
+
+    <section class="result" id="resultBox">
+      <div class="badge-row">
+        <div class="badge" id="resultBadge"></div>
+        <span class="mode-pill" id="modePill"></span>
+      </div>
+      <div class="metric">
+        <div class="metric-row">
+          <span>Original (Real)</span>
+          <span id="realProbText">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill-real" id="realBar"></div></div>
+      </div>
+      <div class="metric">
+        <div class="metric-row">
+          <span>Fake / AI-Generated</span>
+          <span id="fakeProbText">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill-fake" id="fakeBar"></div></div>
+      </div>
+
+      <div class="extra-wrap" id="audioExtraWrap">
+        <img id="specImg" alt="Generated audio spectrogram" />
+        <div class="stats-line" id="audioStatsLine"></div>
+      </div>
+
+      <div class="extra-wrap" id="videoExtraWrap">
+        <img id="videoFrameImg" alt="Analyzed video frame" />
+        <div class="stats-grid" id="videoStatsGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const imageInput = document.getElementById("imageInput");
+    const audioInput = document.getElementById("audioInput");
+    const videoInput = document.getElementById("videoInput");
+    const dropZone = document.getElementById("dropZone");
+    const fileLabel = document.getElementById("fileLabel");
+    const previewWrap = document.getElementById("previewWrap");
+    const previewImg = document.getElementById("previewImg");
+    const previewAudio = document.getElementById("previewAudio");
+    const previewVideo = document.getElementById("previewVideo");
+    const submitBtn = document.getElementById("submitBtn");
+    const resultBox = document.getElementById("resultBox");
+    const resultBadge = document.getElementById("resultBadge");
+    const modePill = document.getElementById("modePill");
+    const realProbText = document.getElementById("realProbText");
+    const fakeProbText = document.getElementById("fakeProbText");
+    const realBar = document.getElementById("realBar");
+    const fakeBar = document.getElementById("fakeBar");
+    const audioExtraWrap = document.getElementById("audioExtraWrap");
+    const specImg = document.getElementById("specImg");
+    const audioStatsLine = document.getElementById("audioStatsLine");
+    const videoExtraWrap = document.getElementById("videoExtraWrap");
+    const videoFrameImg = document.getElementById("videoFrameImg");
+    const videoStatsGrid = document.getElementById("videoStatsGrid");
+    const errorMsg = document.getElementById("errorMsg");
+
+    let selectedFile = null;
+    let selectedMode = null; // "image" | "audio" | "video"
+
+    function detectMode(file) {
+      if (file.type.startsWith("image/")) return "image";
+      if (file.type.startsWith("audio/")) return "audio";
+      if (file.type.startsWith("video/")) return "video";
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (["wav", "mp3", "flac", "ogg", "m4a", "aac"].includes(ext)) return "audio";
+      if (["mp4", "avi", "mov", "webm", "mkv"].includes(ext)) return "video";
+      return "image";
+    }
+
+    function buttonLabel(mode) {
+      if (mode === "audio") return "Analyze Audio";
+      if (mode === "video") return "Analyze Video";
+      return "Analyze Image";
+    }
+
+    function selectFile(file, forcedMode) {
+      if (!file) return;
+      selectedFile = file;
+      selectedMode = forcedMode || detectMode(file);
+      const url = URL.createObjectURL(file);
+
+      fileLabel.textContent = `${selectedMode.toUpperCase()}: ${file.name}`;
+      previewWrap.style.display = "block";
+      resultBox.style.display = "none";
+      audioExtraWrap.style.display = "none";
+      videoExtraWrap.style.display = "none";
+      errorMsg.style.display = "none";
+
+      previewImg.style.display = "none";
+      previewImg.src = "";
+      previewAudio.style.display = "none";
+      previewAudio.src = "";
+      previewVideo.style.display = "none";
+      previewVideo.src = "";
+
+      if (selectedMode === "image") {
+        previewImg.src = url;
+        previewImg.style.display = "inline-block";
+      } else if (selectedMode === "audio") {
+        previewAudio.src = url;
+        previewAudio.style.display = "block";
+      } else {
+        previewVideo.src = url;
+        previewVideo.style.display = "inline-block";
+      }
+      submitBtn.textContent = buttonLabel(selectedMode);
+      submitBtn.disabled = false;
+    }
+
+    imageInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) selectFile(e.target.files[0], "image");
+    });
+
+    audioInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) selectFile(e.target.files[0], "audio");
+    });
+
+    videoInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) selectFile(e.target.files[0], "video");
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) selectFile(e.dataTransfer.files[0]);
+    });
+
+    submitBtn.addEventListener("click", async () => {
+      if (!selectedFile || !selectedMode) return;
+      submitBtn.disabled = true;
+      if (selectedMode === "audio") {
+        submitBtn.textContent = "Generating Spectrogram & Analyzing...";
+      } else if (selectedMode === "video") {
+        submitBtn.textContent = "Extracting Frames, CNN & GRU Analyzing...";
+      } else {
+        submitBtn.textContent = "Analyzing...";
+      }
+      errorMsg.style.display = "none";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        const endpoint =
+          selectedMode === "audio"
+            ? "/predict/audio"
+            : selectedMode === "video"
+            ? "/predict/video"
+            : "/predict";
+
+        const res = await fetch(endpoint, { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Prediction failed.");
+
+        resultBadge.textContent = data.prediction;
+        resultBadge.className = "badge " + (data.is_real ? "real" : "fake");
+        modePill.textContent =
+          selectedMode === "video" ? "CNN + GRU" : selectedMode + " CNN";
+        realProbText.textContent = data.real_probability + "%";
+        fakeProbText.textContent = data.fake_probability + "%";
+        realBar.style.width = data.real_probability + "%";
+        fakeBar.style.width = data.fake_probability + "%";
+
+        audioExtraWrap.style.display = "none";
+        videoExtraWrap.style.display = "none";
+
+        if (selectedMode === "audio" && data.spectrogram_data_url) {
+          specImg.src = data.spectrogram_data_url;
+          const s = data.audio_stats || {};
+          audioStatsLine.textContent =
+            `Duration: ${s.duration_sec ?? "-"}s | Centroid: ${s.spectral_centroid_hz ?? "-"} Hz | Pause ratio: ${s.pause_ratio_pct ?? "-"}%`;
+          audioExtraWrap.style.display = "block";
+        } else if (selectedMode === "video") {
+          const s = data.video_stats || {};
+          if (data.frame_preview_data_url) {
+            videoFrameImg.src = data.frame_preview_data_url;
+            videoFrameImg.style.display = "block";
+          } else {
+            videoFrameImg.style.display = "none";
+          }
+          videoStatsGrid.innerHTML = `
+            <div>Frames Analyzed: ${s.frames_analyzed ?? "-"}</div>
+            <div>Faces Detected: ${s.faces_detected_pct ?? "-"}%</div>
+            <div>Face Symmetry: ${s.face_symmetry_pct ?? "-"}%</div>
+            <div>Canny Edges: ${s.canny_edge_density_pct ?? "-"}%</div>
+            <div>FFT High-Freq: ${s.fft_high_freq_pct ?? "-"}%</div>
+            <div>HSV Contrast: ${s.hsv_lighting_contrast ?? "-"}</div>
+          `;
+          videoExtraWrap.style.display = "block";
+        }
+
+        resultBox.style.display = "block";
+      } catch (err) {
+        errorMsg.textContent = err.message;
+        errorMsg.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = buttonLabel(selectedMode);
+      }
+    });
+  </script>
+</body>
+</html>

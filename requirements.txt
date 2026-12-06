@@ -1,0 +1,14 @@
+torch
+torchvision
+pillow
+scikit-learn
+fastapi
+uvicorn
+python-multipart
+datasets
+librosa
+soundfile
+matplotlib
+opencv-contrib-python
+mediapipe
+requests

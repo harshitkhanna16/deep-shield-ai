@@ -1,0 +1,14 @@
+# Virtual environments & caches
+.venv
+.venv.nosync/
+.mpl_cache/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Datasets & downloaded media caches
+Dataset/
+audio_cache/
+video_cache/
+*.npz
+*.csv
